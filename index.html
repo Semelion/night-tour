@@ -104,7 +104,7 @@ routes.forEach((r,n)=>{$('leg'+(n+1)).href='https://yandex.ru/maps/213/moscow/?r
 const names=['С востока','Бульвары','К театру','Садовое','До Сити','В пробке'];
 let current=0,lastMain=0,group=0,done=new Set(),mode='idle',sent=0,pieces=[],token=0,utterance=null,guard=null,voiceList=[],watch=null,candidate=null,hits=0,lastGPS=0,currentAudio=null,currentAudioIndex=-1;
 const unavailableMp3=new Set();
-const mp3For=i=>i>=0&&i<31?new URL('audio/chapter'+(i+1)+'.mp3',window.location.href).href:null;
+const mp3For=i=>i>=0&&i<53?new URL('audio/chapter'+(i+1)+'.mp3',window.location.href).href:null;
 function stopAudio(reset=false){
  if(!currentAudio)return;
  currentAudio.pause();
@@ -344,7 +344,7 @@ function selectTrack(i,auto=false){
  $('part').textContent=b?'В пробке · '+(i-mainCount+1)+' / 3':fmt(i+1)+' / '+mainCount+'  ·  '+names[group];
  $('side').textContent=t.side;$('title').textContent=t.title;
  $('place').textContent=t.place+(b?'':t.manual?' · пешком':'   ·   '+(t.d/1000).toFixed(1).replace('.',',')+' км от '+(leg(t)?'театра':'старта')); $('planned').textContent=b?'В паузе':(t.manual?'У часов · запуск в ':i===0?'Выезд · ':'По плану около ')+t.plan;
- let recording=i<31&&mp3For(i)&&!unavailableMp3.has(i)?'Запись главы '+(i+1)+' из MP3-файла. ':i>=mainCount?'Браузерная озвучка запасной главы. ':'Браузерная запасная озвучка: MP3-файл главы '+(i+1)+' недоступен. ';
+ let recording=i<53&&mp3For(i)&&!unavailableMp3.has(i)?'Запись главы '+(i+1)+' из MP3-файла. ':i>=mainCount?'Браузерная озвучка запасной главы. ':'Браузерная запасная озвучка: MP3-файл главы '+(i+1)+' недоступен. ';
  $('cue').textContent=t.cue;$('script').innerHTML=t.p.map(p=>'<p>'+p+'</p>').join('')+'<p class="sub">'+recording+'Настройки голоса браузера относятся только к браузерной озвучке.</p>'+'<a target="_blank" rel="noreferrer" href="'+t.url+'">'+t.source+'</a>';
  $('warning').textContent='';$('prev').disabled=i===0||i===mainCount;$('forward').disabled=i===mainCount-1||i===tracks.length-1;
  $('nextbox').hidden=false;$('next').disabled=false;
