@@ -102,9 +102,9 @@ function at(path,d){
 tracks.forEach(t=>{if(t.d>=0)t.pos=t.point||at(routes[leg(t)].path,t.d)});
 routes.forEach((r,n)=>{$('leg'+(n+1)).href='https://yandex.ru/maps/213/moscow/?rtext='+r.via+'&rtt=auto';$('data'+(n+1)).href=r.url});
 const names=['С востока','Бульвары','К театру','Садовое','До Сити','В пробке'];
-let current=0,lastMain=0,group=0,done=new Set(),mode='idle',sent=0,pieces=[],token=0,utterance=null,guard=null,voiceList=[],watch=null,candidate=null,hits=0,lastGPS=0,currentAudio=null,currentAudioIndex=-1;
+let current=0,lastMain=0,group=0,done=new Set(),mode='idle',sent=0,pieces=[],token=0,utterance=null,guard=null,voiceList=[],watch=null,candidate=null,hits=0,lastGPS=0,currentAudio=null,currentAudioIndex=-1,audioPlayToken=0;
 const unavailableMp3=new Set();
-const mp3For=i=>i>=0&&i<53?new URL('audio/chapter'+(i+1)+'.mp3',window.location.href).href:null;
+const mp3For=i=>i>=0&&i<53?new URL('audio/chapter'+(i+1)+'.mp3',window.location.href).href:i>=mainCount&&i<mainCount+3?new URL('audio/traffic'+(i-mainCount+1)+'.mp3',window.location.href).href:null;
 function stopAudio(reset=false){
  if(!currentAudio)return;
  currentAudio.pause();
@@ -302,10 +302,11 @@ function stopVoice(){
  utterance=null;stopTest();
  if(speech){speech.cancel();if(speech.paused)speech.resume()}
 }
-function halt(){stopVoice();stopAudio(true);mode='idle';pausedOffset=latestOffset=0}
+function halt(){audioPlayToken++;stopVoice();stopAudio(true);mode='idle';pausedOffset=latestOffset=0}
 function pauseVoice(){
  if(mode!=='playing')return;
  if(currentAudio&&currentAudioIndex===current){
+  audioPlayToken++;
   currentAudio.pause();mode='paused';status();return
  }
  let piece=pieces[sent];
@@ -344,7 +345,7 @@ function selectTrack(i,auto=false){
  $('part').textContent=b?'В пробке · '+(i-mainCount+1)+' / 3':fmt(i+1)+' / '+mainCount+'  ·  '+names[group];
  $('side').textContent=t.side;$('title').textContent=t.title;
  $('place').textContent=t.place+(b?'':t.manual?' · пешком':'   ·   '+(t.d/1000).toFixed(1).replace('.',',')+' км от '+(leg(t)?'театра':'старта')); $('planned').textContent=b?'В паузе':(t.manual?'У часов · запуск в ':i===0?'Выезд · ':'По плану около ')+t.plan;
- let recording=i<53&&mp3For(i)&&!unavailableMp3.has(i)?'Запись главы '+(i+1)+' из MP3-файла. ':i>=mainCount?'Браузерная озвучка запасной главы. ':'Браузерная запасная озвучка: MP3-файл главы '+(i+1)+' недоступен. ';
+ let recording=mp3For(i)&&!unavailableMp3.has(i)?i>=mainCount?'Запись истории +'+(i-mainCount+1)+' из MP3-файла. ':'Запись главы '+(i+1)+' из MP3-файла. ':i>=mainCount?'Браузерная озвучка запасной истории. ':'Браузерная запасная озвучка: MP3-файл главы '+(i+1)+' недоступен. ';
  $('cue').textContent=t.cue;$('script').innerHTML=t.p.map(p=>'<p>'+p+'</p>').join('')+'<p class="sub">'+recording+'Настройки голоса браузера относятся только к браузерной озвучке.</p>'+'<a target="_blank" rel="noreferrer" href="'+t.url+'">'+t.source+'</a>';
  $('warning').textContent='';$('prev').disabled=i===0||i===mainCount;$('forward').disabled=i===mainCount-1||i===tracks.length-1;
  $('nextbox').hidden=false;$('next').disabled=false;
@@ -390,14 +391,14 @@ function start(){
    a.preload='auto';a.playbackRate=Number(opts.rate);
    a.addEventListener('timeupdate',()=>{if(currentAudio===a&&currentAudioIndex===current)status()});
    a.addEventListener('ended',()=>{if(currentAudio!==a)return;mode='done';done.add(current);status();highlight();catalog();stopAudio(false)});
-   a.addEventListener('error',()=>{if(currentAudio!==a||mode==='idle'||mode==='done')return;
+   a.addEventListener('error',()=>{if(currentAudio!==a||currentAudioIndex!==current||mode!=='playing')return;
     unavailableMp3.add(current);stopAudio(true);mode='idle';$('warning').textContent='Запись недоступна. Включена браузерная озвучка.';sent=0;pausedOffset=0;start()
    });
   }else currentAudio.playbackRate=Number(opts.rate);
   $('warning').textContent='';mode='playing';status();
   try{
-   const request=currentAudio.play();
-   if(request&&typeof request.catch==='function')request.catch(()=>{if(currentAudio&&currentAudioIndex===current){unavailableMp3.add(current);stopAudio(true);mode='idle';$('warning').textContent='Запись недоступна. Включена браузерная озвучка.';sent=0;pausedOffset=0;start()}});
+   const a=currentAudio,playId=++audioPlayToken,request=a.play();
+   if(request&&typeof request.catch==='function')request.catch(()=>{if(playId!==audioPlayToken||currentAudio!==a||currentAudioIndex!==current||mode!=='playing')return;unavailableMp3.add(current);stopAudio(true);mode='idle';$('warning').textContent='Запись недоступна. Включена браузерная озвучка.';sent=0;pausedOffset=0;start()});
   }catch{unavailableMp3.add(current);$('warning').textContent='Запись недоступна. Включена браузерная озвучка.';stopAudio(true);mode='idle';sent=0;pausedOffset=0;start()}
   return
  }
